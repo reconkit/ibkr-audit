@@ -70,8 +70,10 @@ jobs:
           uv venv --python ${{ matrix.python-version }} --seed .smoke-venv
           if [ -x ".smoke-venv/Scripts/python.exe" ]; then
             VENV_PY=".smoke-venv/Scripts/python.exe"
+            VENV_CLI=".smoke-venv/Scripts/ibkr-audit.exe"
           else
             VENV_PY=".smoke-venv/bin/python"
+            VENV_CLI=".smoke-venv/bin/ibkr-audit"
           fi
           "$VENV_PY" - << 'PYEOF'
           import json
@@ -84,6 +86,7 @@ jobs:
           PYEOF
           WHEEL_PATH=$(ls dist/ibkr_audit-*-py3-none-any.whl)
           "$VENV_PY" -m pip install --only-binary :all: "$WHEEL_PATH"
+          "$VENV_CLI" --version
           "$VENV_PY" - << 'PYEOF'
           import json
           import subprocess

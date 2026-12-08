@@ -247,3 +247,7 @@ def probe(
         raise click.exceptions.Exit(2) from exc
     if fail_on_red and report.verdict == Severity.RED:
         raise click.exceptions.Exit(1)
+
+
+if __name__ == "__main__":  # pragma: no cover
+    main()

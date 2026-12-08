@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import socket
 import struct
+import subprocess
+import sys
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -12,6 +14,7 @@ from pathlib import Path
 
 from click.testing import CliRunner
 
+from ibkr_audit import __version__
 from ibkr_audit.cli import main
 
 
@@ -198,3 +201,25 @@ def test_exit_code_contract_0_1_2(tmp_path: Path) -> None:
         ["scan", str(yellow_dir), "-o", str(blocking_file / "report.json")],
     )
     assert io_err_res.exit_code == 2
+
+
+def test_module_entrypoint_ibkr_audit_version() -> None:
+    proc = subprocess.run(
+        [sys.executable, "-m", "ibkr_audit", "--version"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert __version__ in proc.stdout
+
+
+def test_module_entrypoint_cli_scan_json(tmp_path: Path) -> None:
+    proc = subprocess.run(
+        [sys.executable, "-m", "ibkr_audit.cli", "scan", str(tmp_path), "--format", "json"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert json.loads(proc.stdout)["verdict"] == "GREEN"
