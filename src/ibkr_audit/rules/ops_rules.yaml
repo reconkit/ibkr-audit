@@ -1,0 +1,167 @@
+rules_version: "2026.12.1"
+
+rules:
+  - id: "V1051-VER-001"
+    category: "protocol_version"
+    severity: "RED"
+    since_server_version: 226
+    effective_date: null
+    architecture_work: false
+    source: "ib_async._server_versions (MIN_CLIENT_VER=226 requires TWS/IBGW 10.51+)"
+    title: "Container pins TWS or IB Gateway version below 10.51"
+    impact: "ib_async 3.0.0 requires API serverVersion >= 226 (TWS/IBGW 10.51+) and will fail handshakes against older gateways."
+    fix_hint: "Upgrade the IB Gateway / TWS image tag or TWS_MAJOR_VRSN to >= 10.51 (10.53+ recommended for 23x5 Early support)."
+
+  - id: "V1051-VER-004"
+    category: "protocol_version"
+    severity: "YELLOW"
+    since_server_version: 226
+    effective_date: null
+    architecture_work: false
+    source: "gnzsnz/ib-gateway image tag policy (stable/latest/branch tags float across versions)"
+    title: "Container uses a floating or unparseable IB Gateway image tag"
+    impact: "Floating tags such as :stable or :latest cannot be verified statically for 10.51+ / 10.53 compatibility."
+    fix_hint: "Pin an explicit gateway version tag >= 10.51 (10.53+ recommended) or run 'ibkr-audit probe' against the running container."
+
+  - id: "V1051-TIF-006"
+    category: "execution_semantics"
+    severity: "YELLOW"
+    since_server_version: null
+    effective_date: "2026-12-06"
+    architecture_work: false
+    source: "IBKR 23x5 TIF matrix (Day + outsideRth=False vs extended/overnight hours)"
+    title: "DAY order with outsideRth=False alongside extended-hours logic"
+    impact: "Heuristic warning: DAY orders with outsideRth=False do not fill during pre-market, post-market, or 23x5 Early/overnight sessions."
+    fix_hint: "Verify intended session coverage against the 23x5 TIF matrix (Day+Outside RTH, Early, or Early+Day)."
+
+  - id: "V1051-DAY-001"
+    category: "execution_semantics"
+    severity: "YELLOW"
+    since_server_version: null
+    effective_date: "2026-12-06"
+    architecture_work: true
+    source: "IBKR 23x5 US equity schedule (20:00 ET trade-date rollover; CME futures 18:00 ET)"
+    title: "Naive datetime.now() / date.today() / utcnow() used in IBKR context"
+    impact: "Trade-date attribution and daily PnL roll over at 20:00 ET (equities) or 18:00 ET (CME futures); naive host dates often drift by one trading day."
+    fix_hint: "Normalize timestamps with ZoneInfo('America/New_York') and compute trade dates using asset-specific ET rollover boundaries."
+
+  - id: "V1051-DAY-002"
+    category: "execution_semantics"
+    severity: "YELLOW"
+    since_server_version: null
+    effective_date: "2026-12-06"
+    architecture_work: false
+    source: "US EST/EDT DST transitions require ZoneInfo('America/New_York')"
+    title: "Fixed UTC-5/UTC-4 offset used instead of ZoneInfo('America/New_York')"
+    impact: "Hardcoded fixed-hour offsets drift by 1 hour across US Daylight Saving Time transitions in March and November."
+    fix_hint: "Replace fixed timedelta(hours=-5/-4) offsets with zoneinfo.ZoneInfo('America/New_York')."
+
+  - id: "V1051-RISK-001"
+    category: "risk_controls"
+    severity: "YELLOW"
+    since_server_version: null
+    effective_date: "2026-12-06"
+    architecture_work: true
+    source: "IBKR 23x5 US equity schedule (23-hour continuous session vs legacy 6.5h RTH)"
+    title: "Intraday drawdown or order-limit reset assumes local midnight or 6.5h RTH window"
+    impact: "Under 23x5 trading, resetting intraday risk counters at host midnight or assuming 09:30-16:00 can disable drawdown guards overnight or trigger false halts."
+    fix_hint: "Anchor intraday risk resets to the trading-day boundary in America/New_York (20:00 ET equities / 18:00 ET futures)."
+
+  - id: "V1051-OPS-001"
+    category: "operations"
+    severity: "YELLOW"
+    since_server_version: null
+    effective_date: "2026-12-06"
+    architecture_work: false
+    source: "Vixie/Debian cron CRON_TZ vs TZ, systemd.time(7) OnCalendar, and Docker TZ env behavior"
+    title: "Gateway restart schedule lacks explicit America/New_York timezone anchoring"
+    impact: "Unanchored UTC or host-local restart schedules drift across DST transitions or shift by 4-5 hours inside UTC Docker containers."
+    fix_hint: "Anchor the scheduler to America/New_York using the dialect-specific directive (systemd OnCalendar suffix, CRON_TZ, or container TZ)."
+
+  - id: "V1051-OPS-002"
+    category: "operations"
+    severity: "YELLOW"
+    since_server_version: 226
+    effective_date: null
+    architecture_work: false
+    source: "IBKR TWS API clientId uniqueness requirement (Error 326)"
+    title: "Multi-account workflow reuses a single hardcoded literal clientId"
+    impact: "Concurrent connections sharing the same clientId collide with Error 326 and break order/account isolation."
+    fix_hint: "Assign a distinct clientId per process/account and reserve fallback IDs outside conflicting ranges."
+
+  - id: "V1051-OPS-003"
+    category: "operations"
+    severity: "YELLOW"
+    since_server_version: 226
+    effective_date: "2026-09-01"
+    architecture_work: false
+    source: "IbcAlpha/IBC archived 2026-09-01 & gnzsnz/ib-gateway ibcontroller migration notice"
+    title: "Deployment relies on archived IBC or gnzsnz IBC/ibcontroller automation"
+    impact: "IbcAlpha/IBC was archived on 2026-09-01, and gnzsnz/ib-gateway is migrating from IBC to ibcontroller with breaking compose/env changes."
+    fix_hint: "Review IBC/ibcontroller migration notes, pin tested image digests, and add post-restart reconciliation + 2FA alerting."
+
+  - id: "V1051-OPS-005"
+    category: "operations"
+    severity: "YELLOW"
+    since_server_version: null
+    effective_date: "2026-12-06"
+    architecture_work: false
+    source: "IBKR 23x5 maintenance pause (20:00..21:00 ET equities; 17:00..18:00 ET CME futures)"
+    title: "Scheduled gateway restart falls inside active trading hours in America/New_York"
+    impact: "Legacy 04:00 ET restarts now cut directly into active 23x5 sessions; even 20:00-21:00 ET overlaps ATS Early trading if enabled."
+    fix_hint: "Move restarts into the asset-appropriate pause window (20:05-20:55 ET for RTH equities, or 17:05-17:55 ET for CME futures) with reconciliation."
+
+  - id: "V1051-OPS-006"
+    category: "permissions"
+    severity: "RED"
+    since_server_version: 226
+    effective_date: null
+    architecture_work: false
+    source: "gnzsnz/ib-gateway READ_ONLY_API setting & IBKR Error 321"
+    title: "Gateway configuration sets READ_ONLY_API=yes"
+    impact: "When READ_ONLY_API=yes is active, order placement and what-if order validation are rejected with Error 321."
+    fix_hint: "Set READ_ONLY_API=no for order-executing bots (keep yes only for strictly read-only market-data monitors)."
+
+  - id: "V1051-VER-002"
+    category: "protocol_version"
+    severity: "RED"
+    since_server_version: 226
+    effective_date: null
+    architecture_work: false
+    source: "ib_async._server_versions (MIN_CLIENT_VER=226 requires TWS/IBGW 10.51+)"
+    title: "Live gateway serverVersion is below ib_async 3.0 minimum (226)"
+    impact: "The live TWS/IB Gateway negotiated a serverVersion below 226, which cannot speak the ib_async 3.0.0 protobuf wire protocol."
+    fix_hint: "Upgrade the running TWS or IB Gateway instance to 10.51+ (10.53+ recommended for 23x5 Early session support)."
+
+  - id: "V1051-VER-003"
+    category: "protocol_version"
+    severity: "YELLOW"
+    since_server_version: 228
+    effective_date: "2026-12-06"
+    architecture_work: false
+    source: "ib_async._server_versions (MAX_CLIENT_VER=228; UNIFIED_VERSION_EARLY_SESSION) & IBKR 10.53 release notes"
+    title: "Live gateway serverVersion predates 10.53 Early session support (228)"
+    impact: "The gateway supports ib_async 3.0.0 (serverVersion >= 226) but lacks 10.53 protocol additions such as includeEarly, Early TIF, and comboImplied ticks."
+    fix_hint: "Upgrade TWS or IB Gateway to 10.53+ if your strategy trades 23x5 Early sessions or uses 10.53 combo/OrderState fields."
+
+  - id: "V1051-RES-001"
+    category: "connectivity"
+    severity: "RED"
+    since_server_version: 226
+    effective_date: null
+    architecture_work: false
+    source: "IBKR TWS API Error 326 & ib_async/client.py:495-505 (startupError _refusal)"
+    title: "Gateway rejected API session with Error 326 (clientId already in use)"
+    impact: "The selected API clientId is already bound to another active session on the gateway, causing startApi handshake rejection."
+    fix_hint: "Pass a dedicated unused --client-id (recommended 90-99 for probes; never use 0) or terminate the conflicting client session."
+
+  - id: "V1051-OPS-004"
+    category: "permissions"
+    severity: "RED"
+    since_server_version: 226
+    effective_date: null
+    architecture_work: false
+    source: "IBKR TWS API Error 321 (Read-Only mode) & ib_async/ib.py:1309-1327 (whatIfOrder OrderState)"
+    title: "Live gateway API is currently locked in Read-Only mode (Error 321)"
+    impact: "whatIfOrder validation returned Error 321 (Read-Only mode); live and paper order submissions will fail until Read-Only API is disabled."
+    fix_hint: "Disable 'Read-Only API' in TWS/IBGW Global Configuration -> API -> Settings (or set READ_ONLY_API=no in container env)."

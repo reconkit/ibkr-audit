@@ -1,0 +1,7 @@
+services:
+  ibgateway:
+    image: ghcr.io/ibcalpha/ibc:10.48
+    environment:
+      TWS_MAJOR_VRSN: "10.48"
+      TZ: "America/New_York"
+      AUTO_RESTART_TIME: "20:15"

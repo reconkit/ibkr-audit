@@ -1,0 +1,7 @@
+services:
+  gateway:
+    image: myorg/trading-gw:10.53.1
+    entrypoint: ["/opt/ibcontroller/scripts/ibcstart.sh"]
+    environment:
+      TZ: "America/New_York"
+      IBC_INI: "/opt/ibcontroller/config.ini"

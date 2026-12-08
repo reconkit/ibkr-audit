@@ -1,0 +1,112 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Lint, Typecheck & Coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+        with:
+          enable-cache: true
+
+      - name: Install Python 3.12 & dev dependencies
+        run: uv sync --dev --python 3.12
+
+      - name: Ruff lint & format check
+        run: |
+          uv run ruff check src tests scripts
+          uv run ruff format --check src tests scripts
+
+      - name: Typecheck src with mypy
+        run: uv run mypy src
+
+      - name: Run pytest with coverage gates
+        run: |
+          uv run pytest -v --cov=ibkr_audit --cov-fail-under=80
+          uv run coverage report --include="*/ibkr_audit/scan/*" --fail-under=80
+          uv run coverage report --include="*/ibkr_audit/live/*" --fail-under=90
+
+      - name: Verify ib_async._server_versions constants with [live] extra
+        env:
+          IBKR_AUDIT_REQUIRE_LIVE: "1"
+        run: |
+          uv sync --dev --extra live --python 3.12
+          uv run pytest -v tests/test_live_probe.py
+
+  wheel-smoke:
+    name: Wheel Smoke (${{ matrix.os }} / Python ${{ matrix.python-version }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python-version: ["3.11", "3.12", "3.13"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+
+      - name: Build pure-Python wheel
+        run: |
+          uv python install ${{ matrix.python-version }}
+          uv build --wheel --python ${{ matrix.python-version }}
+
+      - name: "Install built wheel with --only-binary :all: and run CLI smoke checks"
+        shell: bash
+        run: |
+          uv venv --python ${{ matrix.python-version }} --seed .smoke-venv
+          if [ -x ".smoke-venv/Scripts/python.exe" ]; then
+            VENV_PY=".smoke-venv/Scripts/python.exe"
+          else
+            VENV_PY=".smoke-venv/bin/python"
+          fi
+          "$VENV_PY" - << 'PYEOF'
+          import json
+          import pathlib
+          import subprocess
+
+          wheels = list(pathlib.Path("dist").glob("ibkr_audit-*-py3-none-any.whl"))
+          assert len(wheels) == 1, f"Expected 1 pure-Python wheel in dist/, got {wheels}"
+          print("Verified wheel:", wheels[0].name)
+          PYEOF
+          WHEEL_PATH=$(ls dist/ibkr_audit-*-py3-none-any.whl)
+          "$VENV_PY" -m pip install --only-binary :all: "$WHEEL_PATH"
+          "$VENV_PY" - << 'PYEOF'
+          import json
+          import subprocess
+          import sys
+          from importlib.resources import files
+
+          schema_text = files("ibkr_audit.schemas").joinpath("report-v1.schema.json").read_text(encoding="utf-8")
+          schema = json.loads(schema_text)
+          assert schema["properties"]["schema_version"]["const"] == "1.0"
+
+          clean_proc = subprocess.run(
+              [sys.executable, "-m", "ibkr_audit.cli", "scan", "tests/fixtures/clean_3x", "--format", "json", "--fail-on-red"],
+              capture_output=True,
+              text=True,
+          )
+          assert clean_proc.returncode == 0, clean_proc.stderr
+          assert json.loads(clean_proc.stdout)["verdict"] == "GREEN"
+
+          red_proc = subprocess.run(
+              [sys.executable, "-m", "ibkr_audit.cli", "scan", "tests/fixtures/bot_async2", "--format", "json", "--fail-on-red"],
+              capture_output=True,
+              text=True,
+          )
+          assert red_proc.returncode == 1, red_proc.stderr
+          assert json.loads(red_proc.stdout)["verdict"] == "RED"
+          PYEOF

@@ -1,0 +1,77 @@
+name: Publish to PyPI
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build distribution artifacts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+
+      - name: Run test suite before publishing
+        run: |
+          uv sync --dev --python 3.12
+          uv run pytest -q
+          uv sync --dev --extra live --python 3.12
+          IBKR_AUDIT_REQUIRE_LIVE=1 uv run pytest -q tests/test_live_probe.py -k server_versions
+
+      - name: Verify tag matches pyproject.toml version and build
+        run: |
+          uv python install 3.12
+          uv run --python 3.12 python - << 'PYEOF'
+          import os
+          import pathlib
+          import tomllib
+
+          data = tomllib.loads(pathlib.Path("pyproject.toml").read_text(encoding="utf-8"))
+          pkg_version = data["project"]["version"]
+          tag_name = os.environ["GITHUB_REF_NAME"]
+          expected_tag = f"v{pkg_version}"
+          assert tag_name == expected_tag, f"Tag {tag_name!r} does not match {expected_tag!r}"
+          print("Verified release tag:", tag_name)
+          PYEOF
+          uv build --python 3.12
+          uv run --python 3.12 python - << 'PYEOF'
+          import pathlib
+
+          wheels = list(pathlib.Path("dist").glob("ibkr_audit-*-py3-none-any.whl"))
+          sdists = list(pathlib.Path("dist").glob("ibkr_audit-*.tar.gz"))
+          assert len(wheels) == 1, f"Expected 1 pure-Python wheel, got {wheels}"
+          assert len(sdists) == 1, f"Expected 1 source archive, got {sdists}"
+          print("Built artifacts:", wheels[0].name, sdists[0].name)
+          PYEOF
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    name: Publish package via Trusted Publishing
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/ibkr-audit
+    permissions:
+      id-token: write
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: dist
+          path: dist/
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1

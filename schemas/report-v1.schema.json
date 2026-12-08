@@ -1,0 +1,377 @@
+{
+  "$defs": {
+    "CheckResult": {
+      "description": "Single deterministic or heuristic audit check finding.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "category": {
+          "title": "Category",
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "since_server_version": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Since Server Version"
+        },
+        "effective_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Effective Date"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceItem"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "impact": {
+          "title": "Impact",
+          "type": "string"
+        },
+        "fix_hint": {
+          "title": "Fix Hint",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "category",
+        "severity",
+        "title",
+        "impact",
+        "fix_hint"
+      ],
+      "title": "CheckResult",
+      "type": "object"
+    },
+    "EvidenceItem": {
+      "description": "Source file or configuration location backing a finding.",
+      "properties": {
+        "file": {
+          "title": "File",
+          "type": "string"
+        },
+        "line": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Line"
+        },
+        "column": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Column"
+        },
+        "snippet": {
+          "default": "",
+          "title": "Snippet",
+          "type": "string"
+        }
+      },
+      "required": [
+        "file"
+      ],
+      "title": "EvidenceItem",
+      "type": "object"
+    },
+    "LiveProbeResult": {
+      "description": "Read-only paper gateway probe output.",
+      "properties": {
+        "connected": {
+          "title": "Connected",
+          "type": "boolean"
+        },
+        "server_version": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Server Version"
+        },
+        "inferred_gateway_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Inferred Gateway Version"
+        },
+        "client_lib": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Client Lib"
+        },
+        "version_aligned": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version Aligned"
+        },
+        "accounts_verified_paper": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Accounts Verified Paper"
+        },
+        "read_only": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Read Only"
+        },
+        "market_data_lines": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MarketDataLinesInfo"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        }
+      },
+      "required": [
+        "connected"
+      ],
+      "title": "LiveProbeResult",
+      "type": "object"
+    },
+    "MarketDataLinesInfo": {
+      "description": "Observable session-level market data lines note.",
+      "properties": {
+        "api_observable": {
+          "default": false,
+          "title": "Api Observable",
+          "type": "boolean"
+        },
+        "session_subscriptions": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Subscriptions"
+        },
+        "note": {
+          "default": "Account-wide quota is not exposed by TWS API; check TWS Ctrl+Alt+= / Cmd+Opt++",
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "title": "MarketDataLinesInfo",
+      "type": "object"
+    },
+    "ScanTarget": {
+      "description": "Metadata describing the scanned workspace directory.",
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "files_scanned": {
+          "default": 0,
+          "title": "Files Scanned",
+          "type": "integer"
+        },
+        "languages": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Languages",
+          "type": "array"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "ScanTarget",
+      "type": "object"
+    },
+    "Severity": {
+      "description": "Audit check severity and overall report verdict.",
+      "enum": [
+        "RED",
+        "YELLOW",
+        "GREEN"
+      ],
+      "title": "Severity",
+      "type": "string"
+    }
+  },
+  "$id": "https://raw.githubusercontent.com/reconkit/ibkr-audit/main/schemas/report-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Report v1 contract. Additive optional fields are minor (1.x); renaming or removing fields requires v2.",
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "tool_version": {
+      "default": "0.1.0",
+      "title": "Tool Version",
+      "type": "string"
+    },
+    "rules_version": {
+      "default": "2026.12.1",
+      "title": "Rules Version",
+      "type": "string"
+    },
+    "resolved_deps": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Resolved Deps",
+      "type": "object"
+    },
+    "generated_at": {
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "display_timezone": {
+      "default": "America/New_York",
+      "title": "Display Timezone",
+      "type": "string"
+    },
+    "target": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ScanTarget"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "verdict": {
+      "$ref": "#/$defs/Severity"
+    },
+    "summary": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "propertyNames": {
+        "$ref": "#/$defs/Severity"
+      },
+      "title": "Summary",
+      "type": "object"
+    },
+    "checks": {
+      "items": {
+        "$ref": "#/$defs/CheckResult"
+      },
+      "title": "Checks",
+      "type": "array"
+    },
+    "live": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/LiveProbeResult"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "generated_at",
+    "verdict",
+    "summary"
+  ],
+  "title": "AuditReport",
+  "type": "object"
+}

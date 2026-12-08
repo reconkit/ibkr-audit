@@ -1,0 +1,2 @@
+CRON_TZ=America/New_York
+15 20 * * 1-5 /usr/local/bin/restart_ibgw.sh

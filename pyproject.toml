@@ -1,0 +1,72 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ibkr-audit"
+version = "0.1.0"
+description = "Offline static scanner and read-only paper probe for IBKR TWS API 10.51+/10.53 and ib_async 3.0 migrations"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+authors = [{ name = "reconkit" }]
+keywords = ["interactive-brokers", "ibkr", "tws-api", "ib_async", "audit", "23x5"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+]
+dependencies = [
+    "click>=8.5,<9",
+    "pydantic>=2.14,<3",
+    "packaging>=26,<27",
+    "PyYAML>=6.0,<7",
+    "tzdata>=2025.2",
+]
+
+[project.optional-dependencies]
+live = ["ib_async==3.0.*"]
+
+[project.scripts]
+ibkr-audit = "ibkr_audit.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/reconkit/ibkr-audit"
+Repository = "https://github.com/reconkit/ibkr-audit"
+Issues = "https://github.com/reconkit/ibkr-audit/issues"
+"Schema v1" = "https://raw.githubusercontent.com/reconkit/ibkr-audit/main/schemas/report-v1.schema.json"
+
+[dependency-groups]
+dev = [
+    "ruff~=0.17.6",
+    "pytest~=9.2.0",
+    "pytest-cov~=7.1.0",
+    "syrupy~=7.0.4",
+    "mypy~=2.4.1",
+    "types-PyYAML",
+    "jsonschema>=4.23,<5",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ibkr_audit"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = false
+disallow_untyped_defs = true
+warn_unused_ignores = true
+files = ["src"]

@@ -1,0 +1,5 @@
+services:
+  ibgateway:
+    image: ghcr.io/gnzsnz/ib-gateway:stable
+    environment:
+      AUTO_RESTART_TIME: "04:00"

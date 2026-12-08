@@ -1,0 +1,38 @@
+# Field semantics:
+#   constant_verified - the named constant exists in ib_async._server_versions at exactly
+#                       this integer. Enforced in CI by
+#                       tests/test_live_probe.py::test_server_versions_yaml_matches_ib_async_constants_when_live_installed
+#   gateway_probed    - this tool connected to that exact IB Gateway build and read its
+#                       serverVersion back. Flip to true only after a real probe, and
+#                       record the gateway build number in `source`.
+rules_version: "2026.12.1"
+min_ib_async_server_version: 226
+max_known_server_version: 228
+
+server_versions:
+  226:
+    inferred_gateway: "10.51"
+    constants: ["MIN_CLIENT_VER", "UNIFIED_VERSION_COND_ORDER_WITH_OVERNIGHT_PARAM"]
+    constant_verified: true
+    gateway_probed: false
+    source: "ib_async._server_versions (MIN_CLIENT_VER = 226, UNIFIED_VERSION_COND_ORDER_WITH_OVERNIGHT_PARAM = 226) & IBKR 10.51 release notes"
+    highlights:
+      - "Minimum server version for ib_async 3.0.0 protobuf wire protocol"
+  227:
+    inferred_gateway: "10.52"
+    constants: ["UNIFIED_VERSION_COMBO_IMPLIED_BID_ASK"]
+    constant_verified: true
+    gateway_probed: false
+    source: "ib_async._server_versions (UNIFIED_VERSION_COMBO_IMPLIED_BID_ASK = 227); gateway mapping inferred from ordering between the 10.51 and 10.53 release notes"
+    highlights:
+      - "Introduces Warning 2189 when algo order start/end times roll to next trading day"
+  228:
+    inferred_gateway: "10.53"
+    constants: ["MAX_CLIENT_VER", "UNIFIED_VERSION_EARLY_SESSION"]
+    constant_verified: true
+    gateway_probed: false
+    source: "ib_async._server_versions (MAX_CLIENT_VER = 228; UNIFIED_VERSION_EARLY_SESSION = 228) & IBKR 10.53 release notes"
+    highlights:
+      - "Introduces includeEarly / conditionsIncludeEarly and deprecates includeOvernight / conditionsIncludeOvernight"
+      - "Expands OrderState fields and adds comboImpliedBid=112 / comboImpliedAsk=113"
+      - "Adds SMART combo What-If support and retires Error 360"

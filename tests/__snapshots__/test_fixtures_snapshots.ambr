@@ -1,0 +1,620 @@
+# serializer version: 1
+# name: test_all_fixtures_verdict_and_json_snapshots[bot_async2-RED][bot_async2]
+  dict({
+    'checks': list([
+      dict({
+        'category': 'dependencies',
+        'effective_date': None,
+        'evidence': list([
+          dict({
+            'column': None,
+            'file': 'pyproject.toml',
+            'line': 4,
+            'snippet': 'dependencies = ["ib_async>=2.1,<3"]',
+          }),
+        ]),
+        'fix_hint': 'Update constraint to ib_async>=3.0.0,<4.0 and validate 3.0 type changes on paper.',
+        'id': 'V1051-DEP-001',
+        'impact': 'ib_async 2.x uses the legacy text protocol and fails handshakes on TWS/IBGW 10.51+.',
+        'severity': 'RED',
+        'since_server_version': 226,
+        'title': 'Dependency constraint pins or allows legacy ib_async <3.0',
+      }),
+      dict({
+        'category': 'numerics',
+        'effective_date': None,
+        'evidence': list([
+          dict({
+            'column': 16,
+            'file': 'strategy.py',
+            'line': 8,
+            'snippet': 'is_unset = math.isnan(order.lmtPrice)',
+          }),
+        ]),
+        'fix_hint': 'Replace math.isnan(field) with an explicit `field is None` check.',
+        'id': 'V1051-NUM-001',
+        'impact': "In ib_async 3.0 unset numeric fields are None instead of float('nan'); math.isnan(None) raises TypeError at runtime.",
+        'severity': 'RED',
+        'since_server_version': 226,
+        'title': 'math.isnan() called on Decimal | None IBKR field',
+      }),
+      dict({
+        'category': 'numerics',
+        'effective_date': None,
+        'evidence': list([
+          dict({
+            'column': 14,
+            'file': 'strategy.py',
+            'line': 10,
+            'snippet': 'shaded = order.lmtPrice * 1.01',
+          }),
+        ]),
+        'fix_hint': "Use Decimal('...') literals or convert explicitly at the boundary after checking for None.",
+        'id': 'V1051-NUM-002',
+        'impact': 'In Python, Decimal arithmetic with float raises TypeError at runtime when pricing or sizing orders.',
+        'severity': 'RED',
+        'since_server_version': 226,
+        'title': 'Arithmetic (+ - * /) mixes Decimal | None IBKR field with float literal',
+      }),
+      dict({
+        'category': 'records',
+        'effective_date': None,
+        'evidence': list([
+          dict({
+            'column': 13,
+            'file': 'strategy.py',
+            'line': 12,
+            'snippet': '_ = pos._asdict()',
+          }),
+        ]),
+        'fix_hint': 'Replace obj._asdict() with dataclasses.asdict(obj).',
+        'id': 'V1051-REC-001',
+        'impact': 'Hot-path records migrated from NamedTuple to slotted frozen dataclasses in 3.0; ._asdict() raises AttributeError.',
+        'severity': 'RED',
+        'since_server_version': 226,
+        'title': 'Removed NamedTuple ._asdict() method called in IBKR context',
+      }),
+      dict({
+        'category': 'deprecated_api',
+        'effective_date': None,
+        'evidence': list([
+          dict({
+            'column': 5,
+            'file': 'strategy.py',
+            'line': 14,
+            'snippet': 'ib.reqFundamentalData(contract, "ReportSnapshot")',
+          }),
+        ]),
+        'fix_hint': 'Remove IBKR fundamental data calls and fetch financial statements from an external data provider.',
+        'id': 'V1051-DEP-003',
+        'impact': 'reqFundamentalData, ProtoBuf variants, callbacks, and FUNDAMENTAL_RATIOS (47) are removed in ib_async 3.0 and rejected by IBKR.',
+        'severity': 'RED',
+        'since_server_version': 226,
+        'title': 'Removed 10.47 fundamentals API method, callback, or tick referenced',
+      }),
+      dict({
+        'category': 'numerics',
+        'effective_date': None,
+        'evidence': list([
+          dict({
+            'column': 18,
+            'file': 'strategy.py',
+            'line': 9,
+            'snippet': 'legacy_nan = util.isNan(order.lmtPrice)',
+          }),
+        ]),
+        'fix_hint': 'Replace NaN sentinel checks on IBKR fields with explicit `is None` checks.',
+        'id': 'V1051-NUM-006',
+        'impact': 'Unset fields are now None; util.isNan(None) silently returns False instead of detecting missing data.',
+        'severity': 'YELLOW',
+        'since_server_version': 226,
+        'title': "Legacy NaN sentinel check (util.isNan / UNSET_DOUBLE / float('nan')) used",
+      }),
+    ]),
+    'display_timezone': 'America/New_York',
+    'generated_at': '2026-12-07T00:00:00-05:00',
+    'live': None,
+    'resolved_deps': dict({
+    }),
+    'rules_version': 'TEST',
+    'schema_version': '1.0',
+    'summary': dict({
+      'GREEN': 0,
+      'RED': 5,
+      'YELLOW': 1,
+    }),
+    'target': dict({
+      'files_scanned': 3,
+      'languages': list([
+        'python',
+        'toml',
+      ]),
+      'path': 'bot_async2',
+    }),
+    'tool_version': '0.0.0',
+    'verdict': 'RED',
+  })
+# ---
+# name: test_all_fixtures_verdict_and_json_snapshots[bot_ib_insync-RED][bot_ib_insync]
+  dict({
+    'checks': list([
+      dict({
+        'category': 'dependencies',
+        'effective_date': None,
+        'evidence': list([
+          dict({
+            'column': 1,
+            'file': 'bot.py',
+            'line': 1,
+            'snippet': 'from ib_insync import IB, LimitOrder',
+          }),
+        ]),
+        'fix_hint': 'Migrate imports from ib_insync to ib_async 3.0+ and audit Decimal/dataclass usage.',
+        'id': 'V178-DEP-002',
+        'impact': 'ib_insync cannot negotiate the 10.51+ protobuf wire protocol (serverVersion >= 226).',
+        'severity': 'RED',
+        'since_server_version': 226,
+        'title': 'Python source imports archived ib_insync',
+      }),
+      dict({
+        'category': 'dependencies',
+        'effective_date': None,
+        'evidence': list([
+          dict({
+            'column': None,
+            'file': 'requirements.txt',
+            'line': 1,
+            'snippet': 'ib_insync==0.9.86',
+          }),
+        ]),
+        'fix_hint': 'Replace ib_insync with ib_async>=3.0.0,<4.0 and migrate imports and 3.0 breaking types.',
+        'id': 'V178-DEP-001',
+        'impact': 'ib_insync is unmaintained and incompatible with TWS/IBGW 10.51+ protobuf wire protocol.',
+        'severity': 'RED',
+        'since_server_version': 226,
+        'title': 'Dependency manifest declares archived ib_insync',
+      }),
+      dict({
+        'category': 'execution_semantics',
+        'effective_date': '2026-12-06',
+        'evidence': list([
+          dict({
+            'column': 13,
+            'file': 'bot.py',
+            'line': 6,
+            'snippet': 'order = LimitOrder("BUY", 10, 100.0, tif="DAY", outsideRth=False)',
+          }),
+        ]),
+        'fix_hint': 'Verify intended session coverage against the 23x5 TIF matrix (Day+Outside RTH, Early, or Early+Day).',
+        'id': 'V1051-TIF-006',
+        'impact': 'Heuristic warning: DAY orders with outsideRth=False do not fill during pre-market, post-market, or 23x5 Early/overnight sessions.',
+        'severity': 'YELLOW',
+        'since_server_version': None,
+        'title': 'DAY order with outsideRth=False alongside extended-hours logic',
+      }),
+      dict({
+        'category': 'operations',
+        'effective_date': '2026-12-06',
+        'evidence': list([
+          dict({
+            'column': None,
+            'file': 'restart.cron',
+            'line': 1,
+            'snippet': '0 4 * * 1-5 /usr/local/bin/restart_ibgw.sh',
+          }),
+        ]),
+        'fix_hint': "migrate the restart job to a systemd timer using 'OnCalendar=Mon..Fri 20:05:00 America/New_York', or set CRON_TZ=America/New_York if your daemon supports it (Vixie/cronie/Debian; not supported by busybox cron or systemd-cron).",
+        'id': 'V1051-OPS-001',
+        'impact': 'Unanchored UTC or host-local restart schedules drift across DST transitions or shift by 4-5 hours inside UTC Docker containers.',
+        'severity': 'YELLOW',
+        'since_server_version': None,
+        'title': 'Gateway restart schedule lacks explicit America/New_York timezone anchoring',
+      }),
+      dict({
+        'category': 'operations',
+        'effective_date': '2026-12-06',
+        'evidence': list([
+          dict({
+            'column': None,
+            'file': 'restart.cron',
+            'line': 1,
+            'snippet': '0 4 * * 1-5 /usr/local/bin/restart_ibgw.sh',
+          }),
+        ]),
+        'fix_hint': 'Move restarts into the asset-appropriate pause window (20:05-20:55 ET for RTH equities, or 17:05-17:55 ET for CME futures) with reconciliation.',
+        'id': 'V1051-OPS-005',
+        'impact': 'Legacy 04:00 ET restarts now cut directly into active 23x5 sessions; even 20:00-21:00 ET overlaps ATS Early trading if enabled.',
+        'severity': 'YELLOW',
+        'since_server_version': None,
+        'title': 'Scheduled gateway restart falls inside active trading hours in America/New_York',
+      }),
+    ]),
+    'display_timezone': 'America/New_York',
+    'generated_at': '2026-12-07T00:00:00-05:00',
+    'live': None,
+    'resolved_deps': dict({
+    }),
+    'rules_version': 'TEST',
+    'schema_version': '1.0',
+    'summary': dict({
+      'GREEN': 0,
+      'RED': 2,
+      'YELLOW': 3,
+    }),
+    'target': dict({
+      'files_scanned': 4,
+      'languages': list([
+        'cron',
+        'python',
+        'requirements',
+      ]),
+      'path': 'bot_ib_insync',
+    }),
+    'tool_version': '0.0.0',
+    'verdict': 'RED',
+  })
+# ---
+# name: test_all_fixtures_verdict_and_json_snapshots[clean_3x-GREEN][clean_3x]
+  dict({
+    'checks': list([
+    ]),
+    'display_timezone': 'America/New_York',
+    'generated_at': '2026-12-07T00:00:00-05:00',
+    'live': None,
+    'resolved_deps': dict({
+    }),
+    'rules_version': 'TEST',
+    'schema_version': '1.0',
+    'summary': dict({
+      'GREEN': 0,
+      'RED': 0,
+      'YELLOW': 0,
+    }),
+    'target': dict({
+      'files_scanned': 5,
+      'languages': list([
+        'cron',
+        'python',
+        'toml',
+        'yaml',
+      ]),
+      'path': 'clean_3x',
+    }),
+    'tool_version': '0.0.0',
+    'verdict': 'GREEN',
+  })
+# ---
+# name: test_all_fixtures_verdict_and_json_snapshots[docker_compose-RED][docker_compose]
+  dict({
+    'checks': list([
+      dict({
+        'category': 'protocol_version',
+        'effective_date': None,
+        'evidence': list([
+          dict({
+            'column': None,
+            'file': 'docker-compose.yml',
+            'line': 5,
+            'snippet': 'TWS_MAJOR_VRSN: "10.48"',
+          }),
+        ]),
+        'fix_hint': 'Upgrade the IB Gateway / TWS image tag or TWS_MAJOR_VRSN to >= 10.51 (10.53+ recommended for 23x5 Early support).',
+        'id': 'V1051-VER-001',
+        'impact': 'ib_async 3.0.0 requires API serverVersion >= 226 (TWS/IBGW 10.51+) and will fail handshakes against older gateways.',
+        'severity': 'RED',
+        'since_server_version': 226,
+        'title': 'Container pins TWS or IB Gateway version below 10.51',
+      }),
+      dict({
+        'category': 'operations',
+        'effective_date': '2026-09-01',
+        'evidence': list([
+          dict({
+            'column': None,
+            'file': 'docker-compose.yml',
+            'line': 3,
+            'snippet': 'image: ghcr.io/ibcalpha/ibc:10.48',
+          }),
+        ]),
+        'fix_hint': 'Review IBC/ibcontroller migration notes, pin tested image digests, and add post-restart reconciliation + 2FA alerting.',
+        'id': 'V1051-OPS-003',
+        'impact': 'IbcAlpha/IBC was archived on 2026-09-01, and gnzsnz/ib-gateway is migrating from IBC to ibcontroller with breaking compose/env changes.',
+        'severity': 'YELLOW',
+        'since_server_version': 226,
+        'title': 'Deployment relies on archived IBC or gnzsnz IBC/ibcontroller automation',
+      }),
+    ]),
+    'display_timezone': 'America/New_York',
+    'generated_at': '2026-12-07T00:00:00-05:00',
+    'live': None,
+    'resolved_deps': dict({
+    }),
+    'rules_version': 'TEST',
+    'schema_version': '1.0',
+    'summary': dict({
+      'GREEN': 0,
+      'RED': 1,
+      'YELLOW': 1,
+    }),
+    'target': dict({
+      'files_scanned': 2,
+      'languages': list([
+        'yaml',
+      ]),
+      'path': 'docker_compose',
+    }),
+    'tool_version': '0.0.0',
+    'verdict': 'RED',
+  })
+# ---
+# name: test_all_fixtures_verdict_and_json_snapshots[docker_compose_modern-YELLOW][docker_compose_modern]
+  dict({
+    'checks': list([
+      dict({
+        'category': 'operations',
+        'effective_date': '2026-09-01',
+        'evidence': list([
+          dict({
+            'column': None,
+            'file': 'docker-compose.yml',
+            'line': 3,
+            'snippet': 'image: ghcr.io/gnzsnz/ib-gateway:stable',
+          }),
+        ]),
+        'fix_hint': 'Review IBC/ibcontroller migration notes, pin tested image digests, and add post-restart reconciliation + 2FA alerting.',
+        'id': 'V1051-OPS-003',
+        'impact': 'IbcAlpha/IBC was archived on 2026-09-01, and gnzsnz/ib-gateway is migrating from IBC to ibcontroller with breaking compose/env changes.',
+        'severity': 'YELLOW',
+        'since_server_version': 226,
+        'title': 'Deployment relies on archived IBC or gnzsnz IBC/ibcontroller automation',
+      }),
+      dict({
+        'category': 'protocol_version',
+        'effective_date': None,
+        'evidence': list([
+          dict({
+            'column': None,
+            'file': 'docker-compose.yml',
+            'line': 3,
+            'snippet': 'image: ghcr.io/gnzsnz/ib-gateway:stable',
+          }),
+        ]),
+        'fix_hint': "Pin an explicit gateway version tag >= 10.51 (10.53+ recommended) or run 'ibkr-audit probe' against the running container.",
+        'id': 'V1051-VER-004',
+        'impact': 'Floating tags such as :stable or :latest cannot be verified statically for 10.51+ / 10.53 compatibility.',
+        'severity': 'YELLOW',
+        'since_server_version': 226,
+        'title': 'Container uses a floating or unparseable IB Gateway image tag',
+      }),
+      dict({
+        'category': 'operations',
+        'effective_date': '2026-12-06',
+        'evidence': list([
+          dict({
+            'column': None,
+            'file': 'docker-compose.yml',
+            'line': 5,
+            'snippet': 'AUTO_RESTART_TIME: "04:00"',
+          }),
+        ]),
+        'fix_hint': 'Set TZ=America/New_York in the container environment (Docker TZ= works inside containers, unlike crontab) and align AUTO_RESTART_TIME / TWS_COLD_RESTART to the 20:05-20:55 ET equity pause (or 17:05-17:55 ET for CME futures).',
+        'id': 'V1051-OPS-001',
+        'impact': 'Unanchored UTC or host-local restart schedules drift across DST transitions or shift by 4-5 hours inside UTC Docker containers.',
+        'severity': 'YELLOW',
+        'since_server_version': None,
+        'title': 'Gateway restart schedule lacks explicit America/New_York timezone anchoring',
+      }),
+      dict({
+        'category': 'operations',
+        'effective_date': '2026-12-06',
+        'evidence': list([
+          dict({
+            'column': None,
+            'file': 'docker-compose.yml',
+            'line': 5,
+            'snippet': 'AUTO_RESTART_TIME: "04:00"',
+          }),
+        ]),
+        'fix_hint': 'Move restarts into the asset-appropriate pause window (20:05-20:55 ET for RTH equities, or 17:05-17:55 ET for CME futures) with reconciliation.',
+        'id': 'V1051-OPS-005',
+        'impact': 'Legacy 04:00 ET restarts now cut directly into active 23x5 sessions; even 20:00-21:00 ET overlaps ATS Early trading if enabled.',
+        'severity': 'YELLOW',
+        'since_server_version': None,
+        'title': 'Scheduled gateway restart falls inside active trading hours in America/New_York',
+      }),
+    ]),
+    'display_timezone': 'America/New_York',
+    'generated_at': '2026-12-07T00:00:00-05:00',
+    'live': None,
+    'resolved_deps': dict({
+    }),
+    'rules_version': 'TEST',
+    'schema_version': '1.0',
+    'summary': dict({
+      'GREEN': 0,
+      'RED': 0,
+      'YELLOW': 4,
+    }),
+    'target': dict({
+      'files_scanned': 2,
+      'languages': list([
+        'yaml',
+      ]),
+      'path': 'docker_compose_modern',
+    }),
+    'tool_version': '0.0.0',
+    'verdict': 'YELLOW',
+  })
+# ---
+# name: test_all_fixtures_verdict_and_json_snapshots[ibcontroller_migrated-YELLOW][ibcontroller_migrated]
+  dict({
+    'checks': list([
+      dict({
+        'category': 'operations',
+        'effective_date': '2026-09-01',
+        'evidence': list([
+          dict({
+            'column': None,
+            'file': 'docker-compose.yml',
+            'line': 7,
+            'snippet': 'IBC_INI: "/opt/ibcontroller/config.ini"',
+          }),
+        ]),
+        'fix_hint': 'Review IBC/ibcontroller migration notes, pin tested image digests, and add post-restart reconciliation + 2FA alerting.',
+        'id': 'V1051-OPS-003',
+        'impact': 'IbcAlpha/IBC was archived on 2026-09-01, and gnzsnz/ib-gateway is migrating from IBC to ibcontroller with breaking compose/env changes.',
+        'severity': 'YELLOW',
+        'since_server_version': 226,
+        'title': 'Deployment relies on archived IBC or gnzsnz IBC/ibcontroller automation',
+      }),
+    ]),
+    'display_timezone': 'America/New_York',
+    'generated_at': '2026-12-07T00:00:00-05:00',
+    'live': None,
+    'resolved_deps': dict({
+    }),
+    'rules_version': 'TEST',
+    'schema_version': '1.0',
+    'summary': dict({
+      'GREEN': 0,
+      'RED': 0,
+      'YELLOW': 1,
+    }),
+    'target': dict({
+      'files_scanned': 3,
+      'languages': list([
+        'ini',
+        'yaml',
+      ]),
+      'path': 'ibcontroller_migrated',
+    }),
+    'tool_version': '0.0.0',
+    'verdict': 'YELLOW',
+  })
+# ---
+# name: test_all_fixtures_verdict_and_json_snapshots[multi_account-YELLOW][multi_account]
+  dict({
+    'checks': list([
+      dict({
+        'category': 'operations',
+        'effective_date': None,
+        'evidence': list([
+          dict({
+            'column': 1,
+            'file': 'runner.py',
+            'line': 5,
+            'snippet': 'ib.connect("127.0.0.1", 4002, clientId=1)',
+          }),
+        ]),
+        'fix_hint': 'Assign a distinct clientId per process/account and reserve fallback IDs outside conflicting ranges.',
+        'id': 'V1051-OPS-002',
+        'impact': 'Concurrent connections sharing the same clientId collide with Error 326 and break order/account isolation.',
+        'severity': 'YELLOW',
+        'since_server_version': 226,
+        'title': 'Multi-account workflow reuses a single hardcoded literal clientId',
+      }),
+    ]),
+    'display_timezone': 'America/New_York',
+    'generated_at': '2026-12-07T00:00:00-05:00',
+    'live': None,
+    'resolved_deps': dict({
+    }),
+    'rules_version': 'TEST',
+    'schema_version': '1.0',
+    'summary': dict({
+      'GREEN': 0,
+      'RED': 0,
+      'YELLOW': 1,
+    }),
+    'target': dict({
+      'files_scanned': 2,
+      'languages': list([
+        'python',
+      ]),
+      'path': 'multi_account',
+    }),
+    'tool_version': '0.0.0',
+    'verdict': 'YELLOW',
+  })
+# ---
+# name: test_all_fixtures_verdict_and_json_snapshots[overnight_user-RED][overnight_user]
+  dict({
+    'checks': list([
+      dict({
+        'category': 'execution_semantics',
+        'effective_date': '2026-12-06',
+        'evidence': list([
+          dict({
+            'column': 26,
+            'file': 'orders.py',
+            'line': 3,
+            'snippet': 'contract = Stock("AAPL", "OVERNIGHT", "USD")',
+          }),
+        ]),
+        'fix_hint': "Route via SMART with TIF='Early' or 'Early+Day' and includeEarly=True where applicable.",
+        'id': 'V1051-TIF-003',
+        'impact': 'The standalone OVERNIGHT venue was retired on 2026-12-06; direct orders are rejected.',
+        'severity': 'RED',
+        'since_server_version': None,
+        'title': "Contract or order routes directly to discontinued 'OVERNIGHT' venue",
+      }),
+      dict({
+        'category': 'execution_semantics',
+        'effective_date': '2026-12-06',
+        'evidence': list([
+          dict({
+            'column': 37,
+            'file': 'orders.py',
+            'line': 4,
+            'snippet': 'order = LimitOrder("BUY", 1, 150.0, tif="Overnight", includeOvernight=True)',
+          }),
+        ]),
+        'fix_hint': "Replace TIF='Overnight' with 'Early' or 'Early+Day' on SMART routing.",
+        'id': 'V1051-TIF-001',
+        'impact': "Orders with TIF='Overnight' are rejected after the 2026-12-06 23x5 transition regardless of gateway serverVersion.",
+        'severity': 'RED',
+        'since_server_version': None,
+        'title': "Order hardcodes deprecated TIF='Overnight'",
+      }),
+      dict({
+        'category': 'execution_semantics',
+        'effective_date': '2026-12-06',
+        'evidence': list([
+          dict({
+            'column': 54,
+            'file': 'orders.py',
+            'line': 4,
+            'snippet': 'order = LimitOrder("BUY", 1, 150.0, tif="Overnight", includeOvernight=True)',
+          }),
+        ]),
+        'fix_hint': 'Migrate includeOvernight to includeEarly (supported on serverVersion >= 228).',
+        'id': 'V1051-TIF-004',
+        'impact': 'includeOvernight is marked deprecated in TWS/IBGW 10.53 (still accepted today, may be removed in future builds).',
+        'severity': 'YELLOW',
+        'since_server_version': 228,
+        'title': 'Order uses deprecated includeOvernight attribute',
+      }),
+    ]),
+    'display_timezone': 'America/New_York',
+    'generated_at': '2026-12-07T00:00:00-05:00',
+    'live': None,
+    'resolved_deps': dict({
+    }),
+    'rules_version': 'TEST',
+    'schema_version': '1.0',
+    'summary': dict({
+      'GREEN': 0,
+      'RED': 2,
+      'YELLOW': 1,
+    }),
+    'target': dict({
+      'files_scanned': 2,
+      'languages': list([
+        'python',
+      ]),
+      'path': 'overnight_user',
+    }),
+    'tool_version': '0.0.0',
+    'verdict': 'RED',
+  })
+# ---

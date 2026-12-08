@@ -1,0 +1,132 @@
+rules_version: "2026.12.1"
+
+rules:
+  - id: "V178-DEP-001"
+    category: "dependencies"
+    severity: "RED"
+    since_server_version: 226
+    architecture_work: false
+    source: "ib_insync GitHub repository archived; succeeded by ib_async"
+    title: "Dependency manifest declares archived ib_insync"
+    impact: "ib_insync is unmaintained and incompatible with TWS/IBGW 10.51+ protobuf wire protocol."
+    fix_hint: "Replace ib_insync with ib_async>=3.0.0,<4.0 and migrate imports and 3.0 breaking types."
+
+  - id: "V178-DEP-002"
+    category: "dependencies"
+    severity: "RED"
+    since_server_version: 226
+    architecture_work: false
+    source: "ib_insync GitHub repository archived; succeeded by ib_async"
+    title: "Python source imports archived ib_insync"
+    impact: "ib_insync cannot negotiate the 10.51+ protobuf wire protocol (serverVersion >= 226)."
+    fix_hint: "Migrate imports from ib_insync to ib_async 3.0+ and audit Decimal/dataclass usage."
+
+  - id: "V1051-DEP-001"
+    category: "dependencies"
+    severity: "RED"
+    since_server_version: 226
+    architecture_work: false
+    source: "ib_async docs/changelog.rst#3.0.0"
+    title: "Dependency constraint pins or allows legacy ib_async <3.0"
+    impact: "ib_async 2.x uses the legacy text protocol and fails handshakes on TWS/IBGW 10.51+."
+    fix_hint: "Update constraint to ib_async>=3.0.0,<4.0 and validate 3.0 type changes on paper."
+
+  - id: "V1051-DEP-002"
+    category: "dependencies"
+    severity: "YELLOW"
+    since_server_version: 226
+    architecture_work: false
+    source: "ib_async 3.0 pyproject.toml (switched to anest-asyncio>=2.0,<3.0)"
+    title: "Legacy nest_asyncio dependency or import detected"
+    impact: "ib_async 3.0 replaced nest_asyncio with anest-asyncio; nest_asyncio breaks on Python 3.14+."
+    fix_hint: "Remove direct nest_asyncio usage or switch to anest-asyncio if nested event loops are required."
+
+  - id: "V1051-DEP-003"
+    category: "deprecated_api"
+    severity: "RED"
+    since_server_version: 226
+    architecture_work: false
+    source: "IBKR TWS API 10.47 release notes & ib_async docs/changelog.rst#3.0.0"
+    title: "Removed 10.47 fundamentals API method, callback, or tick referenced"
+    impact: "reqFundamentalData, ProtoBuf variants, callbacks, and FUNDAMENTAL_RATIOS (47) are removed in ib_async 3.0 and rejected by IBKR."
+    fix_hint: "Remove IBKR fundamental data calls and fetch financial statements from an external data provider."
+
+  - id: "V1051-NUM-001"
+    category: "numerics"
+    severity: "RED"
+    since_server_version: 226
+    architecture_work: false
+    source: "ib_async docs/migration/v3.md#decimal (unset sentinel is None; math.isnan(None) raises TypeError)"
+    title: "math.isnan() called on Decimal | None IBKR field"
+    impact: "In ib_async 3.0 unset numeric fields are None instead of float('nan'); math.isnan(None) raises TypeError at runtime."
+    fix_hint: "Replace math.isnan(field) with an explicit `field is None` check."
+
+  - id: "V1051-NUM-002"
+    category: "numerics"
+    severity: "RED"
+    since_server_version: 226
+    architecture_work: true
+    source: "ib_async order.py:42,44,45,170,353 & objects.py:210-212,637"
+    title: "Arithmetic (+ - * /) mixes Decimal | None IBKR field with float literal"
+    impact: "In Python, Decimal arithmetic with float raises TypeError at runtime when pricing or sizing orders."
+    fix_hint: "Use Decimal('...') literals or convert explicitly at the boundary after checking for None."
+
+  - id: "V1051-NUM-003"
+    category: "numerics"
+    severity: "RED"
+    since_server_version: 226
+    architecture_work: false
+    source: "ib_async objects.py:251-262 & docs/changelog.rst#3.0.0"
+    title: "Removed HistogramData.count attribute accessed"
+    impact: "HistogramData.count was renamed to HistogramData.size (Decimal | None) in ib_async 3.0 and raises AttributeError."
+    fix_hint: "Replace .count on HistogramData objects with .size and handle Decimal | None."
+
+  - id: "V1051-NUM-004"
+    category: "numerics"
+    severity: "YELLOW"
+    since_server_version: 226
+    architecture_work: false
+    source: "ib_async docs/changelog.rst#3.0.0 (commission deprecated alias)"
+    title: "Deprecated .commission alias accessed"
+    impact: "CommissionReport.commission and OrderState.commission were renamed to .commissionAndFees (deprecated alias scheduled for removal in 4.0)."
+    fix_hint: "Migrate .commission references on CommissionReport and OrderState to .commissionAndFees."
+
+  - id: "V1051-NUM-005"
+    category: "numerics"
+    severity: "YELLOW"
+    since_server_version: 226
+    architecture_work: true
+    source: "ib_async docs/migration/v3.md#decimal"
+    title: "json.dumps() called on IBKR record or Decimal without custom serializer"
+    impact: "Standard json.dumps() raises TypeError on Decimal values in ib_async 3.0 records."
+    fix_hint: "Pass default=str or a custom Decimal/dataclass encoder to json.dumps()."
+
+  - id: "V1051-NUM-006"
+    category: "numerics"
+    severity: "YELLOW"
+    since_server_version: 226
+    architecture_work: false
+    source: "ib_async util.py:834 (isNan(None) returns False silently)"
+    title: "Legacy NaN sentinel check (util.isNan / UNSET_DOUBLE / float('nan')) used"
+    impact: "Unset fields are now None; util.isNan(None) silently returns False instead of detecting missing data."
+    fix_hint: "Replace NaN sentinel checks on IBKR fields with explicit `is None` checks."
+
+  - id: "V1051-REC-001"
+    category: "records"
+    severity: "RED"
+    since_server_version: 226
+    architecture_work: false
+    source: "ib_async docs/migration/v3.md#dataclasses"
+    title: "Removed NamedTuple ._asdict() method called in IBKR context"
+    impact: "Hot-path records migrated from NamedTuple to slotted frozen dataclasses in 3.0; ._asdict() raises AttributeError."
+    fix_hint: "Replace obj._asdict() with dataclasses.asdict(obj)."
+
+  - id: "V1051-REC-002"
+    category: "records"
+    severity: "YELLOW"
+    since_server_version: 226
+    architecture_work: true
+    source: "ib_async docs/migration/v3.md#dataclasses"
+    title: "Positional integer subscript on IBKR record variable"
+    impact: "Dataclasses in ib_async 3.0 do not support integer indexing (e.g., pos[1]) and raise TypeError."
+    fix_hint: "Replace positional subscript access with named attribute lookup (e.g., av.tag, pos.position)."

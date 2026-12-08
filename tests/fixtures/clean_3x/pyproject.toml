@@ -1,0 +1,4 @@
+[project]
+name = "clean-3x"
+version = "0.1.0"
+dependencies = ["ib_async>=3.0,<4"]

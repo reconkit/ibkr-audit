@@ -1,0 +1,4 @@
+[project]
+name = "bot-async2"
+version = "0.1.0"
+dependencies = ["ib_async>=2.1,<3"]

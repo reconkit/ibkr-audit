@@ -1,0 +1,6 @@
+services:
+  ibgateway:
+    image: myorg/ib-gateway:10.53.1
+    environment:
+      TZ: "America/New_York"
+      READ_ONLY_API: "no"

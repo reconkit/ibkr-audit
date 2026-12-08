@@ -1,0 +1,47 @@
+rules_version: "2026.12.1"
+
+errors:
+  100:
+    name: "MAX_RATE_EXCEEDED"
+    category: "pacing"
+    severity: "RED"
+    source: "IBKR TWS API Error Codes (Message Pacing: max lines / 2 req/s, default 50 req/s)"
+    description: "Max rate of messages per second has been exceeded (default 50 req/s); repeated violations terminate the API session."
+  101:
+    name: "MAX_TICKERS_REACHED"
+    category: "market_data_lines"
+    severity: "RED"
+    source: "IBKR TWS API Error Codes (Market Data Lines limit, default 100)"
+    description: "Max number of concurrent real-time market data lines reached (default 100)."
+  321:
+    name: "REQUEST_VALIDATION_OR_READ_ONLY"
+    category: "permissions"
+    severity: "RED"
+    source: "IBKR TWS API Error Codes (Read-Only API validation error)"
+    description: "Error validating request; also returned when the gateway API is locked in Read-Only mode."
+  326:
+    name: "CLIENT_ID_IN_USE"
+    category: "connectivity"
+    severity: "RED"
+    source: "IBKR TWS API Error Codes (Duplicate clientId)"
+    description: "Unable to connect because the clientId is already bound to another active session."
+  360:
+    name: "DEPRECATED_ERROR_360"
+    category: "protocol"
+    severity: "YELLOW"
+    since_server_version: 228
+    source: "IBKR 10.53 release notes (Error 360 retired)"
+    description: "Retired in TWS/IBGW 10.53 (serverVersion 228)."
+  2189:
+    name: "ALGO_TIME_ROLLED"
+    category: "execution_semantics"
+    severity: "YELLOW"
+    since_server_version: 227
+    source: "IBKR 10.52 release notes (Warning 2189)"
+    description: "Warning introduced in 10.52 when algo order start/end times are rolled to the next trading day."
+  10358:
+    name: "FUNDAMENTALS_NOT_ALLOWED"
+    category: "deprecated_api"
+    severity: "RED"
+    source: "IBKR TWS API 10.47 release notes & ib_async v3.0.0 changelog"
+    description: "Fundamentals data via TWS API (reqFundamentalData) is discontinued and removed in ib_async 3.0."

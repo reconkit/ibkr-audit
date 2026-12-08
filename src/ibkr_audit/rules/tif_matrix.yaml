@@ -1,0 +1,107 @@
+rules_version: "2026.12.1"
+canonical_timezone: "America/New_York"
+
+market_calendars:
+  us_equity_23x5:
+    effective_date: "2026-12-06"
+    main_exchange_window_et: "21:00 -> +1d 20:00"
+    main_exchange_pause_et: "20:00..21:00"
+    ats_early_window_et: "20:00..21:00"
+    sunday_early_open_et: "18:00"
+    trade_date_rollover_et: "20:00"
+    source: "IBKR 23x5 US equity schedule effective 2026-12-06"
+  cme_equity_index:
+    trading_window_et: "18:00 -> +1d 17:00"
+    maintenance_window_et: "17:00..18:00"
+    trade_date_rollover_et: "18:00"
+    source: "CME Globex equity index futures schedule"
+
+deprecated_parameters:
+  - id: "V1051-TIF-001"
+    category: "execution_semantics"
+    kind: "tif"
+    deprecated: "Overnight"
+    replacement: "Early"
+    since_server_version: null
+    effective_date: "2026-12-06"
+    severity: "RED"
+    architecture_work: false
+    source: "IBKR 23x5 US equity rollout effective 2026-12-06 (Overnight TIF retired)"
+    title: "Order hardcodes deprecated TIF='Overnight'"
+    impact: "Orders with TIF='Overnight' are rejected after the 2026-12-06 23x5 transition regardless of gateway serverVersion."
+    fix_hint: "Replace TIF='Overnight' with 'Early' or 'Early+Day' on SMART routing."
+  - id: "V1051-TIF-002"
+    category: "execution_semantics"
+    kind: "tif"
+    deprecated: "Overnight+Day"
+    replacement: "Early+Day"
+    since_server_version: null
+    effective_date: "2026-12-06"
+    severity: "RED"
+    architecture_work: false
+    source: "IBKR 23x5 US equity rollout effective 2026-12-06 (Overnight+Day TIF retired)"
+    title: "Order hardcodes deprecated TIF='Overnight+Day'"
+    impact: "Orders with TIF='Overnight+Day' are rejected after the 2026-12-06 23x5 transition."
+    fix_hint: "Replace TIF='Overnight+Day' with 'Early+Day'."
+  - id: "V1051-TIF-003"
+    category: "execution_semantics"
+    kind: "venue"
+    deprecated: "OVERNIGHT"
+    replacement: "SMART"
+    since_server_version: null
+    effective_date: "2026-12-06"
+    severity: "RED"
+    architecture_work: false
+    source: "IBKR 23x5 US equity routing update (OVERNIGHT venue discontinued 2026-12-06)"
+    title: "Contract or order routes directly to discontinued 'OVERNIGHT' venue"
+    impact: "The standalone OVERNIGHT venue was retired on 2026-12-06; direct orders are rejected."
+    fix_hint: "Route via SMART with TIF='Early' or 'Early+Day' and includeEarly=True where applicable."
+  - id: "V1051-TIF-004"
+    category: "execution_semantics"
+    kind: "order_attr"
+    deprecated: "includeOvernight"
+    replacement: "includeEarly"
+    since_server_version: 228
+    effective_date: "2026-12-06"
+    severity: "YELLOW"
+    architecture_work: false
+    source: "ib_async order.py:145-149 (marked deprecated in 10.53 in favor of includeEarly; still accepted)"
+    title: "Order uses deprecated includeOvernight attribute"
+    impact: "includeOvernight is marked deprecated in TWS/IBGW 10.53 (still accepted today, may be removed in future builds)."
+    fix_hint: "Migrate includeOvernight to includeEarly (supported on serverVersion >= 228)."
+  - id: "V1051-TIF-005"
+    category: "execution_semantics"
+    kind: "order_attr"
+    deprecated: "conditionsIncludeOvernight"
+    replacement: "conditionsIncludeEarly"
+    since_server_version: 228
+    effective_date: "2026-12-06"
+    severity: "YELLOW"
+    architecture_work: false
+    source: "ib_async order.py:145-149 (marked deprecated in 10.53 in favor of conditionsIncludeEarly; still accepted)"
+    title: "Order uses deprecated conditionsIncludeOvernight attribute"
+    impact: "conditionsIncludeOvernight is marked deprecated in TWS/IBGW 10.53 (still accepted today, may be removed in future builds)."
+    fix_hint: "Migrate conditionsIncludeOvernight to conditionsIncludeEarly (supported on serverVersion >= 228)."
+
+tif_matrix:
+  - name: "Day"
+    rth_only_default: true
+    notes: "Standard regular session unless combined with outsideRTH"
+    source: "IBKR TWS API order TIF documentation"
+  - name: "Day+Pre-Market"
+    notes: "Pre-market and regular trading hours"
+    source: "IBKR 23x5 TIF matrix"
+  - name: "Day+Outside RTH"
+    notes: "Extends into pre/post market sessions"
+    source: "IBKR 23x5 TIF matrix"
+  - name: "Early"
+    since_server_version: 228
+    notes: "Targets ATS liquidity (Blue Ocean / IBEOS) during 20:00-21:00 ET"
+    source: "IBKR 10.53 release notes#early-session"
+  - name: "Early+Day"
+    since_server_version: 228
+    notes: "SMART order rolls from Early/overnight into pre-market and RTH"
+    source: "IBKR 10.53 release notes#early-session"
+  - name: "GTC"
+    notes: "Good-Til-Canceled across sessions per outsideRTH flags"
+    source: "IBKR TWS API order TIF documentation"

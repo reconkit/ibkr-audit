@@ -1,0 +1,9 @@
+# Example repository manifest for scripts/fp_audit.py (non-IBKR OSS baseline).
+# Real-world QA manifests live outside this repository.
+
+repos:
+  - name: "example-non-ibkr-pandas-style"
+    url: "https://github.com/pallets/click.git"
+    commit: "HEAD"
+  - name: "example-clean-3x-fixture"
+    path: "../tests/fixtures/clean_3x"
