@@ -152,6 +152,7 @@ def test_scan_determinism_and_same_line_column_total_order(tmp_path: Path) -> No
                 "a = LimitOrder('BUY', 1, 10.0)",
                 "b = LimitOrder('BUY', 1, 20.0)",
                 "flag = math.isnan(a.lmtPrice) or math.isnan(b.lmtPrice)",
+                "mixed = b.lmtPrice * 1.01 if math.isnan(a.lmtPrice) else 0",
             ]
         )
         + "\n",
@@ -164,10 +165,17 @@ def test_scan_determinism_and_same_line_column_total_order(tmp_path: Path) -> No
     assert _normalize_report_for_snapshot(first, "det") == _normalize_report_for_snapshot(
         second, "det"
     )
-    assert len(first.checks) == 2
-    cols = [c.evidence[0].column for c in first.checks]
-    assert cols[0] is not None and cols[1] is not None
-    assert cols[0] < cols[1]
+    assert len(first.checks) == 3
+
+    line6 = [c for c in first.checks if c.evidence[0].line == 6]
+    assert len(line6) == 1
+    assert line6[0].id == "V1051-NUM-001"
+    cols6 = [ev.column for ev in line6[0].evidence]
+    assert cols6[0] is not None and cols6[1] is not None
+    assert cols6[0] < cols6[1]
+
+    line7 = [c for c in first.checks if c.evidence[0].line == 7]
+    assert [c.id for c in line7] == ["V1051-NUM-002", "V1051-NUM-001"]
     assert first.checks == sorted(first.checks, key=check_sort_key)
 
 

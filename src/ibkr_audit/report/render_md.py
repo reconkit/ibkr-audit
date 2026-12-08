@@ -113,7 +113,9 @@ def render_markdown(report: AuditReport) -> str:
                 "- **Architectural changes** (`Decimal | None` propagation, 23x5 trade-date "
                 "rollover, or disconnect reconciliation state machines) require coordinated "
                 "state-machine and regression validation.",
-                "- For fixed-scope migration or hardening support, see the `reconkit` repository.",
+                "- For findings that need a decision about your own system (ledger schema, "
+                "order IDs, restart semantics), open an issue with this report attached: "
+                "https://github.com/reconkit/ibkr-audit/issues/new/choose",
                 "",
             ]
         )

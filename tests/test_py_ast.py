@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
+import jsonschema
+
 from ibkr_audit.models import Severity
+from ibkr_audit.report import render_markdown
+from ibkr_audit.scan import run_scan
 from ibkr_audit.scan.py_ast import scan_python_ast
+from ibkr_audit.schemas import load_report_v1_schema
 
 
 def test_py_ast_detects_decimal_dataclass_and_overnight_with_exact_severities(
@@ -221,3 +227,83 @@ def test_native_ibapi_skips_ib_async_numeric_rules_but_keeps_gateway_rules(
     ids = {f.id for f in scan_python_ast(tmp_path, [native])}
     assert not any(fid.startswith(("V1051-NUM-", "V1051-REC-")) for fid in ids)
     assert {"V1051-DEP-003", "V1051-TIF-003"}.issubset(ids)
+
+
+def test_same_line_num006_merges_into_single_check_with_sorted_columns(
+    tmp_path: Path,
+) -> None:
+    bot = tmp_path / "bot.py"
+    bot.write_text(
+        "from ib_async import util\n"
+        "UNSET_DOUBLE = 1.7976931348623157e308\n"
+        "\n"
+        "def on_tick(t):\n"
+        "    if util.isNan(t.bid) or t.bid == UNSET_DOUBLE:\n"
+        "        return None\n",
+        encoding="utf-8",
+    )
+
+    ast_findings = scan_python_ast(tmp_path, [bot])
+    num006_ast = [f for f in ast_findings if f.id == "V1051-NUM-006"]
+    assert len(num006_ast) == 1
+    assert [ev.line for ev in num006_ast[0].evidence] == [5, 5]
+    assert [ev.column for ev in num006_ast[0].evidence] == [8, 38]
+
+    report = run_scan(tmp_path)
+    num006_report = [c for c in report.checks if c.id == "V1051-NUM-006"]
+    assert len(num006_report) == 1
+    assert [ev.column for ev in num006_report[0].evidence] == [8, 38]
+
+    payload = json.loads(report.model_dump_json())
+    jsonschema.Draft202012Validator(load_report_v1_schema()).validate(payload)
+
+    md = render_markdown(report)
+    assert md.count("### [YELLOW] V1051-NUM-006:") == 1
+    assert "bot.py:5:8" in md
+    assert "bot.py:5:38" in md
+
+
+def test_same_line_merging_variants_and_distinct_rules_stay_separate(
+    tmp_path: Path,
+) -> None:
+    sample = tmp_path / "variants.py"
+    sample.write_text(
+        "import math\n"
+        "from ib_async import LimitOrder, util\n"
+        "UNSET_DOUBLE = 1.7976931348623157e308\n"
+        "\n"
+        "def check(order: LimitOrder, t) -> None:\n"
+        "    if float('nan') == t.bid or util.isNan(t.ask):\n"
+        "        pass\n"
+        "    if t.bid == UNSET_DOUBLE or util.isNan(t.bid):\n"
+        "        pass\n"
+        "    spread = order.lmtPrice * 1.01 - order.auxPrice * 0.99\n"
+        "    if math.isnan(order.lmtPrice) or util.isNan(t.bid):\n"
+        "        pass\n"
+        "    _ = spread\n",
+        encoding="utf-8",
+    )
+
+    findings = scan_python_ast(tmp_path, [sample])
+    by_rule_line = {(f.id, f.evidence[0].line): f for f in findings}
+
+    # float("nan") + util.isNan(...) on line 6 -> 1 finding, 2 ordered columns.
+    f6 = by_rule_line[("V1051-NUM-006", 6)]
+    cols6 = [ev.column for ev in f6.evidence]
+    assert len(cols6) == 2
+    assert cols6 == sorted(col for col in cols6 if col is not None)
+
+    # Reversed order on line 8 (UNSET_DOUBLE before util.isNan) -> left-to-right columns.
+    f8 = by_rule_line[("V1051-NUM-006", 8)]
+    cols8 = [ev.column for ev in f8.evidence]
+    assert cols8 == [17, 33]
+
+    # Two V1051-NUM-002 hits on line 10 -> 1 finding, 2 ordered columns.
+    f10 = by_rule_line[("V1051-NUM-002", 10)]
+    cols10 = [ev.column for ev in f10.evidence]
+    assert len(cols10) == 2
+    assert cols10 == sorted(col for col in cols10 if col is not None)
+
+    # Different rules on line 11 -> remain 2 separate CheckResults.
+    line11_ids = [f.id for f in findings if f.evidence[0].line == 11]
+    assert sorted(line11_ids) == ["V1051-NUM-001", "V1051-NUM-006"]

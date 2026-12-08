@@ -4,6 +4,6 @@ from typing import Literal
 
 __all__ = ["RULES_VERSION", "SCHEMA_VERSION", "__version__"]
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 SCHEMA_VERSION: Literal["1.0"] = "1.0"
 RULES_VERSION = "2026.12.1"

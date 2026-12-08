@@ -1,0 +1,44 @@
+name: Something broke after the 10.51 / 23x5 / ib_async 3.0 change
+description: Your bot or gateway deployment fails at runtime and you want to know what the scan missed, or what the fix requires
+title: "[broken] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please redact account IDs, local paths, and anything under NDA — one failing file plus the error is enough to triage.
+
+  - type: textarea
+    id: symptom
+    attributes:
+      label: What breaks, and when
+      description: The exact error or wrong behaviour. Say whether it happens on boot or hours later; that difference usually points at the cause.
+      placeholder: |
+        TypeError: Object of type Decimal is not JSON serializable
+        raised in position_sync() about two minutes after the gateway restart
+    validations:
+      required: true
+
+  - type: textarea
+    id: scan
+    attributes:
+      label: Scan output
+      description: Output of `ibkr-audit scan . --format json` (or the Markdown report). Paste as text, not a screenshot.
+      render: json
+    validations:
+      required: false
+
+  - type: input
+    id: stack
+    attributes:
+      label: Stack
+      placeholder: ib_async 3.0.0 · IB Gateway 10.53 · Docker + IBC · cron restart at 04:00 local
+    validations:
+      required: true
+
+  - type: textarea
+    id: constraint
+    attributes:
+      label: What has to keep working
+      description: The parts you cannot change — order IDs, ledger schema, risk limits, downstream consumers. This is what decides whether a fix is local or architectural.
+    validations:
+      required: false

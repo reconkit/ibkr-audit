@@ -1,0 +1,47 @@
+name: False positive or missed detection
+description: A rule fired on code that is correct, or it stayed silent when it should have fired
+title: "[rule] "
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Which is it
+      options:
+        - False positive (flagged code is correct)
+        - Missed detection (should have been flagged)
+    validations:
+      required: true
+
+  - type: input
+    id: rule
+    attributes:
+      label: Rule ID and file:line
+      description: From the JSON report's `id` field, or `unknown` if nothing fired.
+      placeholder: V1051-NUM-002 at strategy/orders.py:118
+    validations:
+      required: true
+
+  - type: textarea
+    id: code
+    attributes:
+      label: Minimal code that reproduces it
+      description: Strip everything that is not needed to trigger (or to miss) the rule.
+      render: python
+    validations:
+      required: true
+
+  - type: textarea
+    id: reasoning
+    attributes:
+      label: Why the current verdict is wrong
+      description: For a false positive, why the code still works. For a miss, what breaks at runtime and on which gateway build.
+    validations:
+      required: true
+
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: ibkr-audit 0.1.1 · ib_async 3.0.0 · IB Gateway 10.53
+    validations:
+      required: true

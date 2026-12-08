@@ -11,6 +11,7 @@ from ibkr_audit.models import (
     ScanTarget,
     build_report,
     check_sort_key,
+    merge_same_line_checks,
 )
 from ibkr_audit.scan.calendar import scan_calendar
 from ibkr_audit.scan.compose import scan_compose
@@ -135,25 +136,6 @@ def _collect_files(root: Path) -> tuple[list[Path], list[str]]:
     return collected, sorted(languages)
 
 
-def _dedupe_checks(checks: list[CheckResult]) -> list[CheckResult]:
-    """Remove duplicate findings sharing identical (id, file, line, column)."""
-    seen: set[tuple[str, str, int | None, int | None]] = set()
-    unique: list[CheckResult] = []
-    for item in checks:
-        first_ev = item.evidence[0] if item.evidence else None
-        key = (
-            item.id,
-            first_ev.file if first_ev is not None else "",
-            first_ev.line if first_ev is not None else None,
-            first_ev.column if first_ev is not None else None,
-        )
-        if key in seen:
-            continue
-        seen.add(key)
-        unique.append(item)
-    return unique
-
-
 def run_scan(
     target_path: Path,
     *,
@@ -172,7 +154,7 @@ def run_scan(
         checks.extend(scan_compose(resolved, files))
         checks.extend(scan_regexes(resolved, files))
         checks.extend(scan_calendar(resolved, files))
-    checks = _dedupe_checks(checks)
+    checks = merge_same_line_checks(checks)
     checks.sort(key=check_sort_key)
 
     target = ScanTarget(

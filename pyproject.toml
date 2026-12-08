@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ibkr-audit"
-version = "0.1.0"
+version = "0.1.1"
 description = "Offline static scanner and read-only paper probe for IBKR TWS API 10.51+/10.53 and ib_async 3.0 migrations"
 readme = "README.md"
 license = { text = "MIT" }

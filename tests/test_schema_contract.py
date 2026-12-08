@@ -8,9 +8,15 @@ from pathlib import Path
 from typing import Any
 
 import jsonschema
+import pytest
 
+import ibkr_audit
 from ibkr_audit.live import run_probe
-from ibkr_audit.models import REPORT_V1_SCHEMA_ID, export_report_v1_schema
+from ibkr_audit.models import (
+    REPORT_V1_SCHEMA_ID,
+    build_report,
+    export_report_v1_schema,
+)
 from ibkr_audit.scan import run_scan
 from ibkr_audit.schemas import load_report_v1_schema
 
@@ -57,3 +63,23 @@ def test_report_schema_single_source_and_forward_compat(tmp_path: Path) -> None:
     extended_payload["future_v1_1_field"] = {"enabled": True}
     extended_payload["checks"][0]["evidence"][0]["future_ev_tag"] = "minor-addition"
     validator.validate(extended_payload)
+
+
+def test_report_schema_is_invariant_across_version_bumps(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    baseline = export_report_v1_schema()
+    assert "default" not in baseline["properties"]["tool_version"]
+    assert "default" not in baseline["properties"]["rules_version"]
+    assert "tool_version" in baseline["required"]
+    assert "rules_version" in baseline["required"]
+
+    monkeypatch.setattr(ibkr_audit, "__version__", "9.9.9")
+    monkeypatch.setattr(ibkr_audit, "RULES_VERSION", "2099.12.9")
+
+    assert export_report_v1_schema() == baseline
+
+    report = build_report([])
+    assert report.tool_version == "9.9.9"
+    assert report.rules_version == "2099.12.9"
+    jsonschema.Draft202012Validator(baseline).validate(json.loads(report.model_dump_json()))

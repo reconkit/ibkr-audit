@@ -50,3 +50,15 @@ All JSON reports conform to the versioned Report v1 contract:
 
 - Canonical repository schema: `schemas/report-v1.schema.json`
 - Bundled package resource: `importlib.resources.files("ibkr_audit.schemas").joinpath("report-v1.schema.json")`
+
+## When the scan isn't enough
+
+`ibkr-audit` tells you *what* is broken and stops there, on purpose. Three classes of finding need a decision about your own system rather than a rule:
+
+- **`Decimal | None` propagation** — once price and quantity fields flow through sizing, rounding, and reconciliation, the fix is a type contract across modules, not a find-and-replace.
+- **23x5 trade-date rollover** — attributing fills to the right trading day across the 20:00 ET boundary depends on how *your* ledger identifies a session.
+- **Disconnect and restart reconciliation** — not re-sending an order after a gateway restart is a state machine with an idempotency key; no static rule can prove it correct.
+
+If a scan is `RED` and the fix is one of those, it is a design problem rather than a typo. Open an issue with the JSON report attached (`ibkr-audit scan . --format json`) and describe what has to keep working. That is also the fastest route for false positives and missed detections.
+
+If you would rather not post code publicly, email **reconkit@foxmail.com** with your stack and the failing error; that is also where fixed-scope migration or hardening questions go.

@@ -11,7 +11,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from ibkr_audit import RULES_VERSION, SCHEMA_VERSION, __version__
+import ibkr_audit
+from ibkr_audit import SCHEMA_VERSION
 
 _TRACKED_DISTS = ("click", "pydantic", "packaging", "PyYAML", "tzdata", "ib_async")
 
@@ -130,8 +131,8 @@ class AuditReport(BaseModel):
     )
 
     schema_version: Literal["1.0"] = SCHEMA_VERSION
-    tool_version: str = __version__
-    rules_version: str = RULES_VERSION
+    tool_version: str
+    rules_version: str
     resolved_deps: dict[str, str] = Field(default_factory=collect_resolved_deps)
     generated_at: datetime
     display_timezone: str = "America/New_York"
@@ -146,6 +147,50 @@ class AuditReport(BaseModel):
     def _check_timezone(cls, value: str) -> str:
         validate_timezone(value)
         return value
+
+
+def evidence_sort_key(item: EvidenceItem) -> tuple[str, int, int, str]:
+    """Canonical sort key for evidence items within or across checks."""
+    return (
+        item.file,
+        item.line if item.line is not None else 0,
+        item.column if item.column is not None else 0,
+        item.snippet,
+    )
+
+
+def _dedupe_and_sort_evidence(items: list[EvidenceItem]) -> list[EvidenceItem]:
+    """Deduplicate identical evidence locations and order them deterministically."""
+    unique: list[EvidenceItem] = []
+    seen: set[tuple[str, int | None, int | None, str]] = set()
+    for ev in items:
+        key = (ev.file, ev.line, ev.column, ev.snippet)
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append(ev)
+    return sorted(unique, key=evidence_sort_key)
+
+
+def merge_same_line_checks(checks: list[CheckResult]) -> list[CheckResult]:
+    """Merge findings sharing (id, file, line) into one CheckResult with ordered evidence."""
+    grouped: dict[tuple[str, str, int | None], list[CheckResult]] = {}
+    for item in checks:
+        first_ev = item.evidence[0] if item.evidence else None
+        group_key = (
+            item.id,
+            first_ev.file if first_ev is not None else "",
+            first_ev.line if first_ev is not None else None,
+        )
+        grouped.setdefault(group_key, []).append(item)
+
+    merged: list[CheckResult] = []
+    for group in grouped.values():
+        base = group[0]
+        all_evidence = [ev for finding in group for ev in finding.evidence]
+        merged_evidence = _dedupe_and_sort_evidence(all_evidence)
+        merged.append(base.model_copy(update={"evidence": merged_evidence}))
+    return merged
 
 
 def check_sort_key(item: CheckResult) -> tuple[int, str, int, int, str, str]:
@@ -176,6 +221,8 @@ def build_report(
     target: ScanTarget | None = None,
     live: LiveProbeResult | None = None,
     display_timezone: str = "America/New_York",
+    tool_version: str | None = None,
+    rules_version: str | None = None,
 ) -> AuditReport:
     """Assemble an AuditReport with deterministic ordering, counts, and verdict."""
     tz = validate_timezone(display_timezone)
@@ -196,6 +243,8 @@ def build_report(
         verdict = Severity.GREEN
 
     return AuditReport(
+        tool_version=tool_version if tool_version is not None else ibkr_audit.__version__,
+        rules_version=rules_version if rules_version is not None else ibkr_audit.RULES_VERSION,
         generated_at=datetime.now(tz).replace(microsecond=0),
         display_timezone=display_timezone,
         target=target,

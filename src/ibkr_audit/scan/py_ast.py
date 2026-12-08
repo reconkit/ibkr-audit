@@ -6,7 +6,7 @@ import ast
 from pathlib import Path
 from typing import Any
 
-from ibkr_audit.models import CheckResult, EvidenceItem
+from ibkr_audit.models import CheckResult, EvidenceItem, merge_same_line_checks
 from ibkr_audit.rules import build_check_from_rule, get_rule_index
 
 _IBKR_MODULES = frozenset({"ib_async", "ib_insync", "ibapi"})
@@ -306,7 +306,7 @@ class _AstRuleScanner:
             hist_vars=set(),
             bar_vars=set(),
         )
-        return self.findings
+        return merge_same_line_checks(self.findings)
 
     def _scan_block(
         self,

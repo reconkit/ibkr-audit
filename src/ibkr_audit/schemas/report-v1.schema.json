@@ -298,12 +298,10 @@
       "type": "string"
     },
     "tool_version": {
-      "default": "0.1.0",
       "title": "Tool Version",
       "type": "string"
     },
     "rules_version": {
-      "default": "2026.12.1",
       "title": "Rules Version",
       "type": "string"
     },
@@ -368,6 +366,8 @@
     }
   },
   "required": [
+    "tool_version",
+    "rules_version",
     "generated_at",
     "verdict",
     "summary"

@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Email instead of an issue
+    url: https://github.com/reconkit/ibkr-audit#when-the-scan-isnt-enough
+    about: Preferred if you would rather not post code publicly (email reconkit@foxmail.com).
